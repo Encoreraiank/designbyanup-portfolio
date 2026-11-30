@@ -444,4 +444,34 @@ document.addEventListener('DOMContentLoaded', () => {
       el.addEventListener('mouseleave', () => cursor.classList.remove('cursor-hover'));
     });
   }
+
+  /* ------------------------------------------------------------------------
+     9. Mobile Services Auto-Slider (Horizontal Carousel)
+     ------------------------------------------------------------------------ */
+  const servicesGrid = document.querySelector('.services-grid');
+  if (servicesGrid) {
+    let serviceSlideIdx = 0;
+    let serviceTimer = null;
+
+    const advanceServiceSlider = () => {
+      if (window.innerWidth > 767) return;
+      const cards = servicesGrid.querySelectorAll('.service-card');
+      if (!cards.length) return;
+      serviceSlideIdx = (serviceSlideIdx + 1) % cards.length;
+      const targetCard = cards[serviceSlideIdx];
+      servicesGrid.scrollTo({
+        left: targetCard.offsetLeft - servicesGrid.offsetLeft,
+        behavior: 'smooth'
+      });
+    };
+
+    const startServiceSlider = () => {
+      if (serviceTimer) clearInterval(serviceTimer);
+      serviceTimer = setInterval(advanceServiceSlider, 3000);
+    };
+
+    startServiceSlider();
+    servicesGrid.addEventListener('touchstart', () => clearInterval(serviceTimer), { passive: true });
+    servicesGrid.addEventListener('touchend', startServiceSlider, { passive: true });
+  }
 });
