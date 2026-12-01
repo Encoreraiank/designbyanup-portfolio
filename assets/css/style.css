@@ -1205,7 +1205,7 @@ ul {
     padding: 10px 0;
   }
 
-  /* Mobile Hero: Portrait cleanly on the right, text on the left with zero overlap */
+  /* Mobile Hero: Full-width scenery, portrait on right, soft ~60% left scrim (no hard black cutoff) */
   .hero-section {
     min-height: 440px;
     padding-top: 76px;
@@ -1213,22 +1213,21 @@ ul {
   }
 
   .hero-bg-wrap {
-    left: auto;
+    left: 0;
     right: 0;
-    width: 58%;
+    width: 100%;
   }
 
   .hero-bg-img {
-    object-position: 70% 18%;
+    object-position: 78% 18%;
   }
 
   .hero-overlay {
     background: linear-gradient(
       90deg,
-      #191A1C 0%,
-      #191A1C 38%,
-      rgba(25, 26, 28, 0.78) 54%,
-      rgba(25, 26, 28, 0.18) 100%
+      rgba(25, 26, 28, 0.62) 0%,
+      rgba(25, 26, 28, 0.45) 52%,
+      rgba(25, 26, 28, 0.14) 100%
     );
   }
 
@@ -1390,6 +1389,15 @@ ul {
     width: 20px;
     border-radius: 6px;
     background: var(--accent-gold);
+  }
+
+  /* Tighten vertical gap between What I'm Doing and The Projects */
+  .services-section.section-padding {
+    padding-bottom: 16px;
+  }
+
+  .portfolio-section.section-padding {
+    padding-top: 20px;
   }
 
   .portfolio-grid {
