@@ -418,16 +418,47 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   /* ------------------------------------------------------------------------
-     7. Contact Form Submission Feedback
+     7. Contact Form Submission (Real Email via FormSubmit)
      ------------------------------------------------------------------------ */
   const contactForm = document.getElementById('contactForm');
   const formStatus = document.getElementById('formStatus');
 
-  contactForm.addEventListener('submit', (e) => {
+  contactForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const submitBtn = contactForm.querySelector('.contact-btn');
     const name = document.getElementById('contactName').value.trim();
-    formStatus.textContent = `Thank you${name ? `, ${name}` : ''}! Your message has been received. Anup will get back to you soon.`;
-    contactForm.reset();
+    const email = document.getElementById('contactEmail').value.trim();
+    const subject = document.getElementById('contactSubject').value.trim();
+    const message = document.getElementById('contactMessage').value.trim();
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Sending...';
+    formStatus.textContent = '';
+
+    try {
+      const resp = await fetch('https://formsubmit.co/ajax/anupdesigner587@gmail.com', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          subject,
+          message,
+          _subject: `New Portfolio Message: ${subject}`
+        })
+      });
+      if (!resp.ok) throw new Error('Failed to send message');
+      formStatus.textContent = `Thank you${name ? `, ${name}` : ''}! Your message has been sent to Anup.`;
+      contactForm.reset();
+    } catch {
+      formStatus.textContent = 'Could not send right now. Please email anupdesigner587@gmail.com directly.';
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Touch Here';
+    }
   });
 
   /* ------------------------------------------------------------------------
@@ -447,23 +478,49 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ------------------------------------------------------------------------
-     9. Mobile Services Auto-Slider (Horizontal Carousel)
+     9. Mobile Services Auto-Slider (Horizontal Carousel + Indicator Dots)
      ------------------------------------------------------------------------ */
   const servicesGrid = document.querySelector('.services-grid');
+  const serviceDotsEl = document.getElementById('serviceDots');
   if (servicesGrid) {
+    const cards = Array.from(servicesGrid.querySelectorAll('.service-card'));
     let serviceSlideIdx = 0;
     let serviceTimer = null;
 
+    if (serviceDotsEl && cards.length) {
+      serviceDotsEl.innerHTML = '';
+      cards.forEach((_, i) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = `service-dot${i === 0 ? ' active' : ''}`;
+        dot.setAttribute('aria-label', `Service ${i + 1}`);
+        dot.addEventListener('click', () => {
+          serviceSlideIdx = i;
+          servicesGrid.scrollTo({
+            left: cards[i].offsetLeft - servicesGrid.offsetLeft,
+            behavior: 'smooth'
+          });
+          updateDots(i);
+        });
+        serviceDotsEl.appendChild(dot);
+      });
+    }
+
+    const updateDots = (activeIdx) => {
+      if (!serviceDotsEl) return;
+      serviceDotsEl.querySelectorAll('.service-dot').forEach((d, idx) => {
+        d.classList.toggle('active', idx === activeIdx);
+      });
+    };
+
     const advanceServiceSlider = () => {
-      if (window.innerWidth > 767) return;
-      const cards = servicesGrid.querySelectorAll('.service-card');
-      if (!cards.length) return;
+      if (window.innerWidth > 767 || !cards.length) return;
       serviceSlideIdx = (serviceSlideIdx + 1) % cards.length;
-      const targetCard = cards[serviceSlideIdx];
       servicesGrid.scrollTo({
-        left: targetCard.offsetLeft - servicesGrid.offsetLeft,
+        left: cards[serviceSlideIdx].offsetLeft - servicesGrid.offsetLeft,
         behavior: 'smooth'
       });
+      updateDots(serviceSlideIdx);
     };
 
     const startServiceSlider = () => {

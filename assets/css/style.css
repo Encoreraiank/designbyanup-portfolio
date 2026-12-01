@@ -548,6 +548,10 @@ ul {
   filter: drop-shadow(0 0 12px rgba(240, 187, 98, 0.55));
 }
 
+.service-dots {
+  display: none;
+}
+
 @keyframes iconFlicker {
   0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
     opacity: 1;
@@ -1239,8 +1243,8 @@ ul {
   }
 
   .hero-title {
-    font-size: 28px;
-    min-height: 36px;
+    font-size: 26px;
+    min-height: 62px;
     letter-spacing: 1px;
     margin-top: 4px;
     margin-bottom: 16px;
@@ -1362,6 +1366,30 @@ ul {
   .service-card p {
     font-size: 13px;
     line-height: 20px;
+  }
+
+  .service-dots {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .service-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #353638;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+
+  .service-dot.active {
+    width: 20px;
+    border-radius: 6px;
+    background: var(--accent-gold);
   }
 
   .portfolio-grid {
