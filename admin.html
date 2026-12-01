@@ -461,7 +461,12 @@
                   <option value="motion-graphics">Motion Graphics</option>
                   <option value="ai-visuals">AI Visuals</option>
                   <option value="emailer">Emailer</option>
+                  <option value="__new__">+ Add New Category...</option>
                 </select>
+              </div>
+              <div class="form-group hidden" id="newCategoryGroup">
+                <label for="newCategoryInput">New Category Name</label>
+                <input type="text" id="newCategoryInput" placeholder="e.g. Print Design" />
               </div>
               <div class="form-group">
                 <label for="projectType">3. How Should It Open?</label>
@@ -623,6 +628,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/supabase-config.js"></script>
-  <script src="assets/js/admin.js?v=2"></script>
+  <script src="assets/js/admin.js?v=3"></script>
 </body>
 </html>

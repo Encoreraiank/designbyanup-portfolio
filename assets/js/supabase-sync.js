@@ -93,7 +93,27 @@
           ? `<video src="${item.media_url}" muted loop autoplay playsinline></video>`
           : `<img src="${item.media_url}" alt="${item.title}" loading="lazy" />`;
 
-        const catLabel = categoryLabelMap[item.category] || item.category;
+        const catLabel =
+          categoryLabelMap[item.category] ||
+          item.category
+            .split('-')
+            .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+            .join(' ');
+
+        // Auto-add filter tab on index.html if this is a newly created custom category
+        const filtersBar = document.querySelector('.portfolio-filters');
+        if (filtersBar && !filtersBar.querySelector(`.filter-btn[data-filter="${item.category}"]`)) {
+          const newBtn = document.createElement('button');
+          newBtn.className = 'filter-btn';
+          newBtn.setAttribute('data-filter', item.category);
+          newBtn.textContent = catLabel;
+          newBtn.addEventListener('click', () => {
+            filtersBar.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+            newBtn.classList.add('active');
+            if (window.PortfolioApp?.applyFilter) window.PortfolioApp.applyFilter(item.category);
+          });
+          filtersBar.appendChild(newBtn);
+        }
         const hasGallery = item.media_type === 'gallery' && Array.isArray(item.slides) && item.slides.length > 0;
         const slidesAttr = hasGallery ? `data-slides='${JSON.stringify(item.slides)}'` : `data-src="${item.media_url}"`;
         const iconClass = isVideo ? 'fa-solid fa-play' : 'fa-solid fa-magnifying-glass-plus';

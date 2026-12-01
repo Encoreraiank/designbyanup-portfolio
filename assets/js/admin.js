@@ -16,6 +16,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const tabSub = document.getElementById('tabSub');
 
   const projectForm = document.getElementById('projectForm');
+  const projectCategorySelect = document.getElementById('projectCategory');
+  const newCategoryGroup = document.getElementById('newCategoryGroup');
+  const newCategoryInput = document.getElementById('newCategoryInput');
   const projectStatus = document.getElementById('projectStatus');
   const addProjectBtn = document.getElementById('addProjectBtn');
   const projectFilesInput = document.getElementById('projectFiles');
@@ -76,6 +79,27 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     });
   });
+
+  /* Toggle New Category Input */
+  projectCategorySelect.addEventListener('change', () => {
+    const isNew = projectCategorySelect.value === '__new__';
+    newCategoryGroup.classList.toggle('hidden', !isNew);
+    newCategoryInput.required = isNew;
+    if (isNew) newCategoryInput.focus();
+  });
+
+  const slugifyCategory = (label) =>
+    label
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
+  const formatCategoryLabel = (slug) =>
+    slug
+      .split('-')
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
 
   /* Live File Selection Previews */
   projectFilesInput.addEventListener('change', () => {
@@ -155,6 +179,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     statProjectsCount.textContent = data ? data.length : 0;
+
+    // Add any custom categories from uploaded projects into the dropdown
+    if (data && data.length > 0) {
+      const addNewOpt = projectCategorySelect.querySelector('option[value="__new__"]');
+      data.forEach((item) => {
+        if (!projectCategorySelect.querySelector(`option[value="${item.category}"]`)) {
+          const opt = document.createElement('option');
+          opt.value = item.category;
+          opt.textContent = formatCategoryLabel(item.category);
+          projectCategorySelect.insertBefore(opt, addNewOpt);
+        }
+      });
+    }
 
     if (!data || data.length === 0) {
       itemsStatus.textContent = 'No dynamic projects uploaded yet. Use "Add New Project" above.';
@@ -305,7 +342,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     setStatus(projectStatus, 'Uploading media...');
     try {
       const title = document.getElementById('projectTitle').value.trim();
-      const category = document.getElementById('projectCategory').value;
+      let category = projectCategorySelect.value;
+      if (category === '__new__') {
+        const customName = newCategoryInput.value.trim();
+        category = slugifyCategory(customName);
+        if (!category) throw new Error('Please enter a valid category name.');
+      }
       const mediaType = document.getElementById('projectType').value;
       const showInAll = document.getElementById('showInAll').checked;
 
@@ -328,6 +370,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       setStatus(projectStatus, `"${title}" published!`);
       showToast(`Published "${title}"`);
       projectForm.reset();
+      newCategoryGroup.classList.add('hidden');
+      newCategoryInput.required = false;
       projectFilesLabel.textContent = 'Click or drop files here';
       document.getElementById('showInAll').checked = true;
       await loadPortfolioItems();

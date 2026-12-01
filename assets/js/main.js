@@ -391,6 +391,7 @@ document.addEventListener('DOMContentLoaded', () => {
         roleIndex = 0;
       }
     },
+    applyFilter: (filter) => applyFilter(filter),
     refreshPortfolio: () => {
       bindPortfolioBoxes();
       applyFilter(currentFilter);
