@@ -66,7 +66,22 @@
       const grid = document.getElementById('portfolioGrid');
       if (!grid) return;
 
-      // 2a. Remove any built-in static projects that the admin chose to hide/delete/replace
+      // 2a. Sync Profile Skills if customized in admin
+      const skillsRow = items.find((i) => i.media_type === 'site_skills');
+      if (skillsRow && skillsRow.media_url) {
+        const skillsListEl = document.querySelector('.skills-list');
+        const skillNames = skillsRow.media_url
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        if (skillsListEl && skillNames.length) {
+          skillsListEl.innerHTML = skillNames
+            .map((name) => `<li><span class="skill-dot"></span>${name}</li>`)
+            .join('');
+        }
+      }
+
+      // 2b. Remove any built-in static projects that the admin chose to hide/delete/replace
       const hiddenIds = new Set(
         items.filter((i) => i.media_type === 'hidden_static').map((i) => i.media_url)
       );
@@ -94,7 +109,7 @@
       const frag = document.createDocumentFragment();
 
       items
-        .filter((item) => item.media_type !== 'hidden_static')
+        .filter((item) => item.media_type !== 'hidden_static' && item.media_type !== 'site_skills')
         .forEach((item) => {
         const wrapper = document.createElement('div');
         wrapper.className = 'portfolio-item';

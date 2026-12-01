@@ -239,19 +239,34 @@ document.addEventListener('DOMContentLoaded', async () => {
     return data.publicUrl;
   };
 
+  const DEFAULT_BIO_1 =
+    'I am a creative graphic designer with 3+ years of experience in branding, packaging, e-commerce creatives, and motion graphics. I help brands build strong visual identities and engaging designs that connect with customers and drive results.';
+  const DEFAULT_BIO_2 =
+    'My goal is to design visuals that not only look good but also communicate brand value and boost engagement.';
+  const DEFAULT_SKILLS =
+    'Branding & Visual Identity, Packaging & Label Design, Motion Graphics & E-Commerce Design, AI Creative Designer';
+
   const loadSettings = async () => {
-    const { data, error } = await client.from('site_settings').select('*').eq('id', 1).maybeSingle();
+    const [{ data, error }, { data: skillsRow }] = await Promise.all([
+      client.from('site_settings').select('*').eq('id', 1).maybeSingle(),
+      client.from('portfolio_items').select('id, media_url').eq('media_type', 'site_skills').maybeSingle()
+    ]);
+
     if (error) {
       setStatus(heroStatus, `Database permission needed: ${error.message}`, true);
       return;
     }
+
+    document.getElementById('skillsInput').value =
+      (skillsRow && skillsRow.media_url) || DEFAULT_SKILLS;
+
     if (data) {
       document.getElementById('heroRolesInput').value = data.hero_roles || '';
       document.getElementById('emailInput').value = data.email || '';
       document.getElementById('phoneInput').value = data.phone || '';
       document.getElementById('addressInput').value = data.address || '';
-      document.getElementById('bio1Input').value = data.about_bio_1 || '';
-      document.getElementById('bio2Input').value = data.about_bio_2 || '';
+      document.getElementById('bio1Input').value = data.about_bio_1 || DEFAULT_BIO_1;
+      document.getElementById('bio2Input').value = data.about_bio_2 || DEFAULT_BIO_2;
       if (data.hero_bg_url) {
         heroPreviewImg.src = data.hero_bg_url;
         heroFileLabel.textContent = 'Custom uploaded banner';
@@ -497,7 +512,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       dbRows.filter((r) => r.media_type === 'hidden_static').map((r) => r.media_url)
     );
     const dynamicItems = dbRows
-      .filter((r) => r.media_type !== 'hidden_static')
+      .filter((r) => r.media_type !== 'hidden_static' && r.media_type !== 'site_skills')
       .map((r) => ({ ...r, isStatic: false }));
     const visibleStatic = staticItems.filter((s) => !hiddenStaticIds.has(s.staticId));
 
@@ -579,6 +594,26 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       const { error } = await client.from('site_settings').upsert(payload, { onConflict: 'id' });
       if (error) throw error;
+
+      // Save skills list cleanly without altering site_settings schema
+      const skillsVal = document.getElementById('skillsInput').value.trim();
+      const { data: existingSkills } = await client
+        .from('portfolio_items')
+        .select('id')
+        .eq('media_type', 'site_skills')
+        .maybeSingle();
+      if (existingSkills) {
+        await client.from('portfolio_items').update({ media_url: skillsVal }).eq('id', existingSkills.id);
+      } else {
+        await client.from('portfolio_items').insert({
+          title: 'site_skills',
+          category: 'settings',
+          media_type: 'site_skills',
+          media_url: skillsVal,
+          show_in_all: false
+        });
+      }
+
       setStatus(heroStatus, 'Saved! Live website updated.');
       showToast('Hero & Profile saved!');
       heroBgFile.value = '';
