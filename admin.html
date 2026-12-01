@@ -264,6 +264,44 @@
     .upload-box strong { display: block; font-size: 13px; color: #fff; }
     .upload-box span { font-size: 11.5px; color: var(--muted); }
 
+    .selected-files-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .selected-file-chip {
+      position: relative;
+      width: 78px;
+      height: 78px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #000;
+    }
+    .selected-file-chip img,
+    .selected-file-chip video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .selected-file-remove {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0, 0, 0, 0.78);
+      color: #fff;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .selected-file-remove:hover { background: var(--danger); }
+
     .preview-strip {
       display: flex;
       align-items: center;
@@ -468,24 +506,15 @@
                 <label for="newCategoryInput">New Category Name</label>
                 <input type="text" id="newCategoryInput" placeholder="e.g. Print Design" />
               </div>
-              <div class="form-group">
-                <label for="projectType">3. How Should It Open?</label>
-                <select id="projectType">
-                  <option value="image">Single Image / Poster</option>
-                  <option value="gallery">Multi-Image Slider (Select multiple files)</option>
-                  <option value="emailer">Long Emailer (Scroll &amp; Zoom)</option>
-                  <option value="video">Motion Graphic Video (MP4)</option>
-                </select>
+            <div class="form-group">
+              <label>3. Upload Image(s) or Video (Select 1 file, or multiple files for a Slider)</label>
+              <div class="upload-box">
+                <input type="file" id="projectFiles" accept="image/*,video/mp4" multiple />
+                <i class="fa-solid fa-file-arrow-up"></i>
+                <strong id="projectFilesLabel">Click to add images or MP4 video (you can add multiple files)</strong>
+                <span>1 image = Single view &bull; Multiple images = Left/Right Slider &bull; Emailer = Full-length scroll</span>
               </div>
-              <div class="form-group">
-                <label>4. Select Image / Video File(s)</label>
-                <div class="upload-box">
-                  <input type="file" id="projectFiles" accept="image/*,video/mp4" multiple required />
-                  <i class="fa-solid fa-file-arrow-up"></i>
-                  <strong id="projectFilesLabel">Click or drop files here</strong>
-                  <span>Supports JPG, PNG, GIF, MP4</span>
-                </div>
-              </div>
+              <div class="selected-files-grid" id="selectedFilesGrid"></div>
             </div>
             <label class="checkbox-row">
               <input type="checkbox" id="showInAll" checked />
@@ -628,6 +657,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/supabase-config.js"></script>
-  <script src="assets/js/admin.js?v=3"></script>
+  <script src="assets/js/admin.js?v=4"></script>
 </body>
 </html>

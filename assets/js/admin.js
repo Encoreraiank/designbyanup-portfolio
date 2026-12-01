@@ -23,6 +23,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const addProjectBtn = document.getElementById('addProjectBtn');
   const projectFilesInput = document.getElementById('projectFiles');
   const projectFilesLabel = document.getElementById('projectFilesLabel');
+  const selectedFilesGrid = document.getElementById('selectedFilesGrid');
+  let queuedFiles = [];
 
   const heroForm = document.getElementById('heroForm');
   const heroStatus = document.getElementById('heroStatus');
@@ -101,10 +103,44 @@ document.addEventListener('DOMContentLoaded', async () => {
       .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
       .join(' ');
 
-  /* Live File Selection Previews */
+  const renderQueuedFiles = () => {
+    selectedFilesGrid.innerHTML = '';
+    if (queuedFiles.length === 0) {
+      projectFilesLabel.textContent = 'Click to add images or MP4 video (you can add multiple files)';
+      return;
+    }
+    const modeText =
+      queuedFiles.length > 1
+        ? `${queuedFiles.length} images selected (will open as a Multi-Image Slider)`
+        : `1 file selected (${queuedFiles[0].name}) — click again to add more for a slider`;
+    projectFilesLabel.textContent = modeText;
+
+    queuedFiles.forEach((file, idx) => {
+      const chip = document.createElement('div');
+      chip.className = 'selected-file-chip';
+      const url = URL.createObjectURL(file);
+      const isVid = file.type.startsWith('video/');
+      chip.innerHTML = `
+        ${isVid ? `<video src="${url}" muted></video>` : `<img src="${url}" alt="${file.name}" />`}
+        <button type="button" class="selected-file-remove" aria-label="Remove file">&times;</button>
+      `;
+      chip.querySelector('.selected-file-remove').addEventListener('click', (e) => {
+        e.stopPropagation();
+        queuedFiles.splice(idx, 1);
+        renderQueuedFiles();
+      });
+      selectedFilesGrid.appendChild(chip);
+    });
+  };
+
+  /* Live File Selection Previews (supports adding multiple files in one go OR one by one) */
   projectFilesInput.addEventListener('change', () => {
-    const count = projectFilesInput.files.length;
-    projectFilesLabel.textContent = count > 0 ? `${count} file(s) selected` : 'Click or drop files here';
+    const picked = Array.from(projectFilesInput.files);
+    if (picked.length) {
+      queuedFiles = queuedFiles.concat(picked);
+      projectFilesInput.value = '';
+      renderQueuedFiles();
+    }
   });
 
   heroBgFile.addEventListener('change', () => {
@@ -335,8 +371,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   projectForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const files = Array.from(projectFilesInput.files);
-    if (!files.length) return;
+    if (!queuedFiles.length) {
+      setStatus(projectStatus, 'Please select at least 1 image or video file.', true);
+      return;
+    }
 
     addProjectBtn.disabled = true;
     setStatus(projectStatus, 'Uploading media...');
@@ -348,11 +386,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         category = slugifyCategory(customName);
         if (!category) throw new Error('Please enter a valid category name.');
       }
-      const mediaType = document.getElementById('projectType').value;
+
+      // Auto-detect display mode from files & category
+      let mediaType = 'image';
+      if (queuedFiles.length > 1) {
+        mediaType = 'gallery';
+      } else if (queuedFiles[0].type.startsWith('video/')) {
+        mediaType = 'video';
+      } else if (category === 'emailer') {
+        mediaType = 'emailer';
+      }
+
       const showInAll = document.getElementById('showInAll').checked;
 
       const urls = [];
-      for (const file of files) {
+      for (const file of queuedFiles) {
         urls.push(await uploadFile(file, `projects/${category}`));
       }
       const slides = mediaType === 'gallery' ? urls.map((u, idx) => ({ label: String(idx + 1), src: u })) : [];
@@ -370,9 +418,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       setStatus(projectStatus, `"${title}" published!`);
       showToast(`Published "${title}"`);
       projectForm.reset();
+      queuedFiles = [];
+      renderQueuedFiles();
       newCategoryGroup.classList.add('hidden');
       newCategoryInput.required = false;
-      projectFilesLabel.textContent = 'Click or drop files here';
       document.getElementById('showInAll').checked = true;
       await loadPortfolioItems();
     } catch (err) {
