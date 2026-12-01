@@ -164,7 +164,57 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (f) resumeFileLabel.textContent = `Selected: ${f.name}`;
   });
 
-  const uploadFile = async (file, folder) => {
+  const compressImageIfLarge = (file) =>
+    new Promise((resolve) => {
+      // Only compress static JPG/PNG/WebP images over 2.5 MB; keep GIFs/MP4s untouched
+      if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.size <= 2.5 * 1024 * 1024) {
+        resolve(file);
+        return;
+      }
+      const img = new Image();
+      const objUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(objUrl);
+        const maxDim = 2200;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width >= height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => {
+            if (!blob || blob.size >= file.size) {
+              resolve(file);
+            } else {
+              const newName = file.name.replace(/\.[^.]+$/, '.jpg');
+              resolve(new File([blob], newName, { type: 'image/jpeg' }));
+            }
+          },
+          'image/jpeg',
+          0.9
+        );
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objUrl);
+        resolve(file);
+      };
+      img.src = objUrl;
+    });
+
+  const uploadFile = async (rawFile, folder) => {
+    const file = await compressImageIfLarge(rawFile);
+    if (file.size > 50 * 1024 * 1024) {
+      throw new Error(`"${rawFile.name}" is over 50 MB (Supabase Free Plan limit). Please compress the video/GIF under 50 MB.`);
+    }
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
     const path = `${folder}/${Date.now()}_${safeName}`;
     const { error } = await client.storage.from(bucket).upload(path, file, { upsert: true });

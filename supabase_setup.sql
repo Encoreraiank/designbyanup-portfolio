@@ -71,9 +71,9 @@ create policy "Admin can manage portfolio_items"
   with check (true);
 
 -- 4. Public Storage Bucket for Portfolio Media (Images, Videos, Resume PDF)
-insert into storage.buckets (id, name, public)
-values ('portfolio-media', 'portfolio-media', true)
-on conflict (id) do nothing;
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('portfolio-media', 'portfolio-media', true, 52428800)
+on conflict (id) do update set file_size_limit = 52428800;
 
 create policy "Public can view portfolio-media"
   on storage.objects for select
