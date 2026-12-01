@@ -336,7 +336,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (type === 'gallery') {
       try {
         activeSlides = JSON.parse(trigger.getAttribute('data-slides') || '[]').map((s) => ({
-          type: 'image',
+          type: s.type || (/\.(mp4|webm|mov)(\?|$)/i.test(s.src || '') ? 'video' : 'image'),
           src: s.src,
           label: s.label,
           title: trigger.getAttribute('data-title')

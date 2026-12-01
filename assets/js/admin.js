@@ -451,15 +451,22 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       const urls = [];
       for (const file of queuedFiles) {
-        urls.push(await uploadFile(file, `projects/${category}`));
+        const uploadedUrl = await uploadFile(file, `projects/${category}`);
+        urls.push({
+          url: uploadedUrl,
+          type: file.type.startsWith('video/') ? 'video' : 'image'
+        });
       }
-      const slides = mediaType === 'gallery' ? urls.map((u, idx) => ({ label: String(idx + 1), src: u })) : [];
+      const slides =
+        mediaType === 'gallery'
+          ? urls.map((u, idx) => ({ label: String(idx + 1), src: u.url, type: u.type }))
+          : [];
 
       const { error } = await client.from('portfolio_items').insert({
         title,
         category,
         media_type: mediaType,
-        media_url: urls[0],
+        media_url: urls[0].url,
         slides,
         show_in_all: showInAll
       });
