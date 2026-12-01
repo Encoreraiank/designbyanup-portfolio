@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Designbyanup — Admin Panel Logic (Supabase Auth, Storage & DB)
+   Designbyanup — Studio Admin Panel Logic
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', async () => {
   const client = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_KEY);
@@ -7,27 +7,102 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const loginSection = document.getElementById('loginSection');
   const dashboardSection = document.getElementById('dashboardSection');
-  const logoutBtn = document.getElementById('logoutBtn');
-
   const loginForm = document.getElementById('loginForm');
   const loginStatus = document.getElementById('loginStatus');
+  const logoutBtn = document.getElementById('logoutBtn');
 
-  const settingsForm = document.getElementById('settingsForm');
-  const settingsStatus = document.getElementById('settingsStatus');
-  const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+  const statProjectsCount = document.getElementById('statProjectsCount');
+  const tabHeading = document.getElementById('tabHeading');
+  const tabSub = document.getElementById('tabSub');
 
   const projectForm = document.getElementById('projectForm');
   const projectStatus = document.getElementById('projectStatus');
   const addProjectBtn = document.getElementById('addProjectBtn');
+  const projectFilesInput = document.getElementById('projectFiles');
+  const projectFilesLabel = document.getElementById('projectFilesLabel');
+
+  const heroForm = document.getElementById('heroForm');
+  const heroStatus = document.getElementById('heroStatus');
+  const saveHeroBtn = document.getElementById('saveHeroBtn');
+  const heroBgFile = document.getElementById('heroBgFile');
+  const profileImgFile = document.getElementById('profileImgFile');
+  const heroPreviewImg = document.getElementById('heroPreviewImg');
+  const profilePreviewImg = document.getElementById('profilePreviewImg');
+  const heroFileLabel = document.getElementById('heroFileLabel');
+  const profileFileLabel = document.getElementById('profileFileLabel');
+
+  const contactSettingsForm = document.getElementById('contactSettingsForm');
+  const contactStatus = document.getElementById('contactStatus');
+  const saveContactBtn = document.getElementById('saveContactBtn');
+  const resumePdfFile = document.getElementById('resumePdfFile');
+  const resumeFileLabel = document.getElementById('resumeFileLabel');
+  const resumePreviewLink = document.getElementById('resumePreviewLink');
 
   const adminItemsGrid = document.getElementById('adminItemsGrid');
   const itemsStatus = document.getElementById('itemsStatus');
   const refreshItemsBtn = document.getElementById('refreshItemsBtn');
 
+  const toast = document.getElementById('toast');
+  const toastText = document.getElementById('toastText');
+
+  const showToast = (msg, isErr = false) => {
+    toastText.textContent = msg;
+    toast.className = `toast show ${isErr ? 'err' : ''}`;
+    setTimeout(() => toast.classList.remove('show'), 3200);
+  };
+
   const setStatus = (el, msg, isErr = false) => {
     el.textContent = msg;
     el.className = `status-msg ${isErr ? 'status-err' : 'status-ok'}`;
   };
+
+  /* Sidebar Tab Switching */
+  const tabMeta = {
+    'tab-projects': ['Manage Projects', 'Upload new designs to any category or remove existing dynamic projects.'],
+    'tab-hero': ['Hero & Profile', 'Update your hero banner, animated roles, profile photo, and intro bio.'],
+    'tab-contact': ['Resume & Contact', 'Upload a new Resume PDF or update your email, phone, and address.']
+  };
+
+  document.querySelectorAll('.nav-item').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.getAttribute('data-tab');
+      document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+      document.getElementById(targetId).classList.remove('hidden');
+      if (tabMeta[targetId]) {
+        tabHeading.textContent = tabMeta[targetId][0];
+        tabSub.textContent = tabMeta[targetId][1];
+      }
+    });
+  });
+
+  /* Live File Selection Previews */
+  projectFilesInput.addEventListener('change', () => {
+    const count = projectFilesInput.files.length;
+    projectFilesLabel.textContent = count > 0 ? `${count} file(s) selected` : 'Click or drop files here';
+  });
+
+  heroBgFile.addEventListener('change', () => {
+    const f = heroBgFile.files[0];
+    if (f) {
+      heroPreviewImg.src = URL.createObjectURL(f);
+      heroFileLabel.textContent = `Selected: ${f.name}`;
+    }
+  });
+
+  profileImgFile.addEventListener('change', () => {
+    const f = profileImgFile.files[0];
+    if (f) {
+      profilePreviewImg.src = URL.createObjectURL(f);
+      profileFileLabel.textContent = `Selected: ${f.name}`;
+    }
+  });
+
+  resumePdfFile.addEventListener('change', () => {
+    const f = resumePdfFile.files[0];
+    if (f) resumeFileLabel.textContent = `Selected: ${f.name}`;
+  });
 
   const uploadFile = async (file, folder) => {
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -41,7 +116,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const loadSettings = async () => {
     const { data, error } = await client.from('site_settings').select('*').eq('id', 1).maybeSingle();
     if (error) {
-      setStatus(settingsStatus, `Could not load settings: ${error.message}`, true);
+      setStatus(heroStatus, `Database permission needed: ${error.message}`, true);
       return;
     }
     if (data) {
@@ -51,6 +126,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('addressInput').value = data.address || '';
       document.getElementById('bio1Input').value = data.about_bio_1 || '';
       document.getElementById('bio2Input').value = data.about_bio_2 || '';
+      if (data.hero_bg_url) {
+        heroPreviewImg.src = data.hero_bg_url;
+        heroFileLabel.textContent = 'Custom uploaded banner';
+      }
+      if (data.profile_img_url) {
+        profilePreviewImg.src = data.profile_img_url;
+        profileFileLabel.textContent = 'Custom uploaded photo';
+      }
+      if (data.resume_url) {
+        resumePreviewLink.href = data.resume_url;
+        resumePreviewLink.textContent = 'View Uploaded Resume PDF';
+      }
     }
   };
 
@@ -63,12 +150,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       .order('created_at', { ascending: false });
 
     if (error) {
-      setStatus(itemsStatus, `Error loading items: ${error.message}`, true);
+      setStatus(itemsStatus, `Database permission needed: ${error.message}`, true);
       return;
     }
 
+    statProjectsCount.textContent = data ? data.length : 0;
+
     if (!data || data.length === 0) {
-      itemsStatus.textContent = 'No dynamic projects uploaded yet. Use the form above to add new projects.';
+      itemsStatus.textContent = 'No dynamic projects uploaded yet. Use "Add New Project" above.';
       itemsStatus.className = 'status-msg';
       return;
     }
@@ -99,8 +188,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!confirm(`Delete "${item.title}"?`)) return;
         const { error: delErr } = await client.from('portfolio_items').delete().eq('id', item.id);
         if (delErr) {
-          setStatus(itemsStatus, `Delete failed: ${delErr.message}`, true);
+          showToast(`Delete failed: ${delErr.message}`, true);
         } else {
+          showToast(`Deleted "${item.title}"`);
           loadPortfolioItems();
         }
       });
@@ -112,14 +202,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   const showDashboard = async () => {
     loginSection.classList.add('hidden');
     dashboardSection.classList.remove('hidden');
-    logoutBtn.classList.remove('hidden');
     await Promise.all([loadSettings(), loadPortfolioItems()]);
   };
 
   const showLogin = () => {
     loginSection.classList.remove('hidden');
     dashboardSection.classList.add('hidden');
-    logoutBtn.classList.add('hidden');
   };
 
   const { data: sessionData } = await client.auth.getSession();
@@ -149,53 +237,72 @@ document.addEventListener('DOMContentLoaded', async () => {
     showLogin();
   });
 
-  settingsForm.addEventListener('submit', async (e) => {
+  heroForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    saveSettingsBtn.disabled = true;
-    setStatus(settingsStatus, 'Saving settings...');
-
+    saveHeroBtn.disabled = true;
+    setStatus(heroStatus, 'Saving Hero & Profile...');
     try {
       const payload = {
         id: 1,
         hero_roles: document.getElementById('heroRolesInput').value.trim(),
-        email: document.getElementById('emailInput').value.trim(),
-        phone: document.getElementById('phoneInput').value.trim(),
-        address: document.getElementById('addressInput').value.trim(),
         about_bio_1: document.getElementById('bio1Input').value.trim(),
         about_bio_2: document.getElementById('bio2Input').value.trim(),
         updated_at: new Date().toISOString()
       };
-
-      const heroFile = document.getElementById('heroBgFile').files[0];
-      if (heroFile) payload.hero_bg_url = await uploadFile(heroFile, 'hero');
-
-      const profileFile = document.getElementById('profileImgFile').files[0];
-      if (profileFile) payload.profile_img_url = await uploadFile(profileFile, 'profile');
-
-      const resumeFile = document.getElementById('resumePdfFile').files[0];
-      if (resumeFile) payload.resume_url = await uploadFile(resumeFile, 'resume');
+      if (heroBgFile.files[0]) payload.hero_bg_url = await uploadFile(heroBgFile.files[0], 'hero');
+      if (profileImgFile.files[0]) payload.profile_img_url = await uploadFile(profileImgFile.files[0], 'profile');
 
       const { error } = await client.from('site_settings').upsert(payload, { onConflict: 'id' });
       if (error) throw error;
-
-      setStatus(settingsStatus, 'Site settings saved! Refresh live site to view changes.');
-      settingsForm.reset();
+      setStatus(heroStatus, 'Saved! Live website updated.');
+      showToast('Hero & Profile saved!');
+      heroBgFile.value = '';
+      profileImgFile.value = '';
       await loadSettings();
     } catch (err) {
-      setStatus(settingsStatus, `Error: ${err.message}`, true);
+      setStatus(heroStatus, `Error: ${err.message}`, true);
+      showToast(err.message, true);
     } finally {
-      saveSettingsBtn.disabled = false;
+      saveHeroBtn.disabled = false;
+    }
+  });
+
+  contactSettingsForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    saveContactBtn.disabled = true;
+    setStatus(contactStatus, 'Saving Resume & Contact...');
+    try {
+      const payload = {
+        id: 1,
+        email: document.getElementById('emailInput').value.trim(),
+        phone: document.getElementById('phoneInput').value.trim(),
+        address: document.getElementById('addressInput').value.trim(),
+        updated_at: new Date().toISOString()
+      };
+      if (resumePdfFile.files[0]) payload.resume_url = await uploadFile(resumePdfFile.files[0], 'resume');
+
+      const { error } = await client.from('site_settings').upsert(payload, { onConflict: 'id' });
+      if (error) throw error;
+      setStatus(contactStatus, 'Saved! Live website updated.');
+      showToast('Resume & Contact saved!');
+      resumePdfFile.value = '';
+      resumeFileLabel.textContent = 'Upload New Resume PDF';
+      await loadSettings();
+    } catch (err) {
+      setStatus(contactStatus, `Error: ${err.message}`, true);
+      showToast(err.message, true);
+    } finally {
+      saveContactBtn.disabled = false;
     }
   });
 
   projectForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const files = Array.from(document.getElementById('projectFiles').files);
+    const files = Array.from(projectFilesInput.files);
     if (!files.length) return;
 
     addProjectBtn.disabled = true;
     setStatus(projectStatus, 'Uploading media...');
-
     try {
       const title = document.getElementById('projectTitle').value.trim();
       const category = document.getElementById('projectCategory').value;
@@ -206,11 +313,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       for (const file of files) {
         urls.push(await uploadFile(file, `projects/${category}`));
       }
-
-      const slides =
-        mediaType === 'gallery'
-          ? urls.map((u, idx) => ({ label: String(idx + 1), src: u }))
-          : [];
+      const slides = mediaType === 'gallery' ? urls.map((u, idx) => ({ label: String(idx + 1), src: u })) : [];
 
       const { error } = await client.from('portfolio_items').insert({
         title,
@@ -220,15 +323,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         slides,
         show_in_all: showInAll
       });
-
       if (error) throw error;
 
-      setStatus(projectStatus, `"${title}" published successfully!`);
+      setStatus(projectStatus, `"${title}" published!`);
+      showToast(`Published "${title}"`);
       projectForm.reset();
+      projectFilesLabel.textContent = 'Click or drop files here';
       document.getElementById('showInAll').checked = true;
       await loadPortfolioItems();
     } catch (err) {
       setStatus(projectStatus, `Upload failed: ${err.message}`, true);
+      showToast(err.message, true);
     } finally {
       addProjectBtn.disabled = false;
     }

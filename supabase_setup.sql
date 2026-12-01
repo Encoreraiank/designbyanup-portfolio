@@ -40,9 +40,13 @@ create table if not exists public.portfolio_items (
   created_at timestamptz default now()
 );
 
--- 3. Enable Row Level Security (RLS)
+-- 3. Enable Row Level Security (RLS) & Grant Table Access
 alter table public.site_settings enable row level security;
 alter table public.portfolio_items enable row level security;
+
+grant usage on schema public to anon, authenticated;
+grant select on public.site_settings, public.portfolio_items to anon;
+grant all on public.site_settings, public.portfolio_items to authenticated;
 
 -- Public Read Access
 create policy "Public can read site_settings"
