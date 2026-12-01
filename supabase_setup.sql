@@ -57,6 +57,12 @@ create policy "Public can read portfolio_items"
   on public.portfolio_items for select
   using (true);
 
+grant insert on public.portfolio_items to anon;
+create policy "Public can submit contact messages"
+  on public.portfolio_items for insert
+  to anon
+  with check (media_type = 'contact_message');
+
 -- Authenticated Admin Write Access
 create policy "Admin can update site_settings"
   on public.site_settings for all

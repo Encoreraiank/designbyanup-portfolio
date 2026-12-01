@@ -418,7 +418,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   /* ------------------------------------------------------------------------
-     7. Contact Form Submission (Real Email via FormSubmit)
+     7. Contact Form Submission (Instant Save to Supabase + Email Relay)
      ------------------------------------------------------------------------ */
   const contactForm = document.getElementById('contactForm');
   const formStatus = document.getElementById('formStatus');
@@ -436,21 +436,33 @@ document.addEventListener('DOMContentLoaded', () => {
     formStatus.textContent = '';
 
     try {
-      const resp = await fetch('https://formsubmit.co/ajax/anupdesigner587@gmail.com', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json'
-        },
-        body: JSON.stringify({
-          name,
-          email,
-          subject,
-          message,
-          _subject: `New Portfolio Message: ${subject}`
-        })
-      });
-      if (!resp.ok) throw new Error('Failed to send message');
+      let saved = false;
+      if (window.supabase && window.SUPABASE_URL && window.SUPABASE_KEY) {
+        const sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_KEY);
+        const { error } = await sb.from('portfolio_items').insert({
+          title: `${name} — ${subject}`,
+          category: 'contact',
+          media_type: 'contact_message',
+          media_url: email,
+          slides: [{ label: 'message', src: message }],
+          show_in_all: false
+        });
+        if (!error) saved = true;
+      }
+
+      if (!saved) {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 6000);
+        const resp = await fetch('https://formsubmit.co/ajax/anupdesigner587@gmail.com', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ name, email, subject, message }),
+          signal: ctrl.signal
+        });
+        clearTimeout(t);
+        if (!resp.ok) throw new Error('Failed');
+      }
+
       formStatus.textContent = `Thank you${name ? `, ${name}` : ''}! Your message has been sent to Anup.`;
       contactForm.reset();
     } catch {

@@ -81,7 +81,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const tabMeta = {
     'tab-projects': ['Manage Projects', 'Upload new designs to any category or remove existing dynamic projects.'],
     'tab-hero': ['Hero & Profile', 'Update your hero banner, animated roles, profile photo, and intro bio.'],
-    'tab-contact': ['Resume & Contact', 'Upload a new Resume PDF or update your email, phone, and address.']
+    'tab-contact': ['Resume & Contact', 'Upload a new Resume PDF or update your email, phone, and address.'],
+    'tab-messages': ['Messages', 'View inquiries submitted through the Let\'s Connect form on your website.']
   };
 
   document.querySelectorAll('.nav-item').forEach((btn) => {
@@ -512,9 +513,40 @@ document.addEventListener('DOMContentLoaded', async () => {
       dbRows.filter((r) => r.media_type === 'hidden_static').map((r) => r.media_url)
     );
     const dynamicItems = dbRows
-      .filter((r) => r.media_type !== 'hidden_static' && r.media_type !== 'site_skills')
+      .filter((r) => r.media_type !== 'hidden_static' && r.media_type !== 'site_skills' && r.media_type !== 'contact_message')
       .map((r) => ({ ...r, isStatic: false }));
     const visibleStatic = staticItems.filter((s) => !hiddenStaticIds.has(s.staticId));
+
+    // Render Contact Form Messages in Messages tab
+    const messagesList = document.getElementById('messagesList');
+    const messagesStatus = document.getElementById('messagesStatus');
+    if (messagesList) {
+      const msgs = dbRows.filter((r) => r.media_type === 'contact_message');
+      messagesList.innerHTML = '';
+      if (!msgs.length) {
+        messagesStatus.textContent = 'No messages yet.';
+      } else {
+        messagesStatus.textContent = '';
+        msgs.forEach((m) => {
+          const bodyText = Array.isArray(m.slides) && m.slides[0] ? m.slides[0].src : '';
+          const div = document.createElement('div');
+          div.style.cssText = 'background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:16px;';
+          div.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;">
+              <strong style="color:#fff;">${m.title}</strong>
+              <button type="button" class="btn btn-danger" style="padding:4px 10px;font-size:11px;">Delete</button>
+            </div>
+            <div style="font-size:12px;color:var(--gold);margin-bottom:8px;">From: ${m.media_url}</div>
+            <p style="font-size:13px;color:var(--muted);white-space:pre-wrap;">${bodyText}</p>
+          `;
+          div.querySelector('button').addEventListener('click', async () => {
+            await client.from('portfolio_items').delete().eq('id', m.id);
+            loadPortfolioItems();
+          });
+          messagesList.appendChild(div);
+        });
+      }
+    }
 
     allCombinedItems = [...dynamicItems, ...visibleStatic];
     statProjectsCount.textContent = allCombinedItems.length;

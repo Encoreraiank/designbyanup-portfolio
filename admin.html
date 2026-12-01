@@ -489,6 +489,9 @@
           <button type="button" class="nav-item" data-tab="tab-contact">
             <i class="fa-solid fa-address-card"></i> Resume &amp; Contact
           </button>
+          <button type="button" class="nav-item" data-tab="tab-messages">
+            <i class="fa-solid fa-envelope"></i> Messages
+          </button>
         </nav>
       </div>
 
@@ -727,6 +730,17 @@
           </form>
         </section>
       </div>
+      <!-- TAB 4: CONTACT MESSAGES -->
+      <div id="tab-messages" class="tab-panel hidden">
+        <section class="card">
+          <div class="card-head">
+            <h3><i class="fa-solid fa-envelope-open-text"></i> Contact Form Inquiries</h3>
+            <button type="button" id="refreshMsgsBtn" class="btn"><i class="fa-solid fa-rotate"></i> Refresh</button>
+          </div>
+          <div id="messagesList" style="display:flex;flex-direction:column;gap:12px;"></div>
+          <p class="status-msg" id="messagesStatus"></p>
+        </section>
+      </div>
     </main>
   </div>
 
@@ -778,6 +792,11 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/supabase-config.js"></script>
-  <script src="assets/js/admin.js?v=8"></script>
+  <script src="assets/js/admin.js?v=9"></script>
+  <script>
+    document.getElementById('refreshMsgsBtn')?.addEventListener('click', () => {
+      document.getElementById('refreshItemsBtn')?.click();
+    });
+  </script>
 </body>
 </html>

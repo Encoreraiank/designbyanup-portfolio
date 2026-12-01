@@ -109,7 +109,7 @@
       const frag = document.createDocumentFragment();
 
       items
-        .filter((item) => item.media_type !== 'hidden_static' && item.media_type !== 'site_skills')
+        .filter((item) => item.media_type !== 'hidden_static' && item.media_type !== 'site_skills' && item.media_type !== 'contact_message')
         .forEach((item) => {
         const wrapper = document.createElement('div');
         wrapper.className = 'portfolio-item';
