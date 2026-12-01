@@ -46,6 +46,22 @@ document.addEventListener('DOMContentLoaded', async () => {
   const adminItemsGrid = document.getElementById('adminItemsGrid');
   const itemsStatus = document.getElementById('itemsStatus');
   const refreshItemsBtn = document.getElementById('refreshItemsBtn');
+  const adminSearchInput = document.getElementById('adminSearchInput');
+  const adminFilterCategory = document.getElementById('adminFilterCategory');
+
+  const editModal = document.getElementById('editModal');
+  const closeEditModal = document.getElementById('closeEditModal');
+  const editProjectForm = document.getElementById('editProjectForm');
+  const editTitle = document.getElementById('editTitle');
+  const editCategory = document.getElementById('editCategory');
+  const editFiles = document.getElementById('editFiles');
+  const editFilesLabel = document.getElementById('editFilesLabel');
+  const editShowInAll = document.getElementById('editShowInAll');
+  const saveEditBtn = document.getElementById('saveEditBtn');
+  const editStatus = document.getElementById('editStatus');
+
+  let allCombinedItems = [];
+  let editingItem = null;
 
   const toast = document.getElementById('toast');
   const toastText = document.getElementById('toastText');
@@ -251,75 +267,261 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   };
 
+  const fetchBuiltInProjects = async () => {
+    try {
+      const resp = await fetch('index.html');
+      const htmlText = await resp.text();
+      const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+      const nodes = doc.querySelectorAll('#portfolioGrid .portfolio-item');
+      return Array.from(nodes).map((node) => {
+        const cat = node.getAttribute('data-category') || 'ads';
+        const showInAll = node.getAttribute('data-all') !== 'false';
+        const btn = node.querySelector('.preview-trigger');
+        const title = btn ? btn.getAttribute('data-title') || 'Untitled' : 'Untitled';
+        const mediaType = btn ? btn.getAttribute('data-type') || 'image' : 'image';
+        const imgEl = node.querySelector('img');
+        const vidEl = node.querySelector('video');
+        const mediaUrl = (btn && btn.getAttribute('data-src')) || (imgEl && imgEl.getAttribute('src')) || (vidEl && vidEl.getAttribute('src')) || '';
+        let slides = [];
+        if (mediaType === 'gallery' && btn) {
+          try { slides = JSON.parse(btn.getAttribute('data-slides') || '[]'); } catch {}
+        }
+        return {
+          isStatic: true,
+          staticId: title,
+          title,
+          category: cat,
+          media_type: mediaType,
+          media_url: mediaUrl,
+          slides,
+          show_in_all: showInAll
+        };
+      });
+    } catch {
+      return [];
+    }
+  };
+
+  const renderAdminItems = () => {
+    adminItemsGrid.innerHTML = '';
+    const q = (adminSearchInput.value || '').trim().toLowerCase();
+    const cat = adminFilterCategory.value;
+
+    const filtered = allCombinedItems.filter((item) => {
+      const matchCat = cat === 'all' || item.category === cat;
+      const matchSearch = !q || item.title.toLowerCase().includes(q) || item.category.toLowerCase().includes(q);
+      return matchCat && matchSearch;
+    });
+
+    if (filtered.length === 0) {
+      itemsStatus.textContent = 'No matching projects found.';
+      itemsStatus.className = 'status-msg';
+      return;
+    }
+
+    itemsStatus.textContent = '';
+    filtered.forEach((item) => {
+      const card = document.createElement('div');
+      card.className = 'item-card';
+      const isVid = item.media_type === 'video';
+      const mediaHtml = isVid
+        ? `<video src="${item.media_url}" muted playsinline></video>`
+        : `<img src="${item.media_url}" alt="${item.title}" loading="lazy" />`;
+      const badgeText = item.isStatic ? 'Built-in' : 'Uploaded';
+
+      card.innerHTML = `
+        <div class="item-thumb">${mediaHtml}</div>
+        <div class="item-body">
+          <span class="item-cat">${formatCategoryLabel(item.category)} <span class="item-badge">${badgeText}</span></span>
+          <div class="item-title">${item.title}</div>
+          <div class="item-actions">
+            <a href="${item.media_url}" target="_blank" rel="noopener noreferrer" class="btn"><i class="fa-solid fa-eye"></i> View</a>
+            <button type="button" class="btn btn-edit"><i class="fa-solid fa-pen"></i> Edit</button>
+            <button type="button" class="btn btn-danger btn-delete"><i class="fa-solid fa-trash"></i> Delete</button>
+          </div>
+        </div>
+      `;
+
+      card.querySelector('.btn-edit').addEventListener('click', () => {
+        editingItem = item;
+        editTitle.value = item.title;
+        if (!editCategory.querySelector(`option[value="${item.category}"]`)) {
+          const opt = document.createElement('option');
+          opt.value = item.category;
+          opt.textContent = formatCategoryLabel(item.category);
+          editCategory.appendChild(opt);
+        }
+        editCategory.value = item.category;
+        editShowInAll.checked = !!item.show_in_all;
+        editFiles.value = '';
+        editFilesLabel.textContent = 'Click to choose new image(s) or video';
+        editStatus.textContent = '';
+        editModal.classList.remove('hidden');
+      });
+
+      card.querySelector('.btn-delete').addEventListener('click', async () => {
+        if (!confirm(`Remove "${item.title}" from the live portfolio?`)) return;
+        if (item.isStatic) {
+          const { error: hideErr } = await client.from('portfolio_items').insert({
+            title: item.staticId,
+            category: item.category,
+            media_type: 'hidden_static',
+            media_url: item.staticId,
+            show_in_all: false
+          });
+          if (hideErr) {
+            showToast(`Remove failed: ${hideErr.message}`, true);
+          } else {
+            showToast(`Removed "${item.title}"`);
+            loadPortfolioItems();
+          }
+        } else {
+          const { error: delErr } = await client.from('portfolio_items').delete().eq('id', item.id);
+          if (delErr) {
+            showToast(`Delete failed: ${delErr.message}`, true);
+          } else {
+            showToast(`Deleted "${item.title}"`);
+            loadPortfolioItems();
+          }
+        }
+      });
+
+      adminItemsGrid.appendChild(card);
+    });
+  };
+
+  adminSearchInput.addEventListener('input', renderAdminItems);
+  adminFilterCategory.addEventListener('change', renderAdminItems);
+  closeEditModal.addEventListener('click', () => editModal.classList.add('hidden'));
+  editFiles.addEventListener('change', () => {
+    const c = editFiles.files.length;
+    editFilesLabel.textContent = c > 0 ? `${c} replacement file(s) selected` : 'Click to choose new image(s) or video';
+  });
+
+  editProjectForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!editingItem) return;
+    saveEditBtn.disabled = true;
+    setStatus(editStatus, 'Saving changes...');
+
+    try {
+      const newTitle = editTitle.value.trim();
+      const newCat = editCategory.value;
+      const newShowInAll = editShowInAll.checked;
+      const picked = Array.from(editFiles.files);
+
+      let newMediaType = editingItem.media_type;
+      let newMediaUrl = editingItem.media_url;
+      let newSlides = editingItem.slides || [];
+
+      if (picked.length > 0) {
+        const urls = [];
+        for (const f of picked) {
+          const u = await uploadFile(f, `projects/${newCat}`);
+          urls.push({ url: u, type: f.type.startsWith('video/') ? 'video' : 'image' });
+        }
+        newMediaUrl = urls[0].url;
+        if (urls.length > 1) {
+          newMediaType = 'gallery';
+          newSlides = urls.map((u, idx) => ({ label: String(idx + 1), src: u.url, type: u.type }));
+        } else if (picked[0].type.startsWith('video/')) {
+          newMediaType = 'video';
+          newSlides = [];
+        } else {
+          newMediaType = newCat === 'emailer' ? 'emailer' : 'image';
+          newSlides = [];
+        }
+      }
+
+      if (editingItem.isStatic) {
+        // Hide old static item and insert replacement dynamic item
+        const { error: hideErr } = await client.from('portfolio_items').insert({
+          title: editingItem.staticId,
+          category: editingItem.category,
+          media_type: 'hidden_static',
+          media_url: editingItem.staticId,
+          show_in_all: false
+        });
+        if (hideErr) throw hideErr;
+
+        const { error: insErr } = await client.from('portfolio_items').insert({
+          title: newTitle,
+          category: newCat,
+          media_type: newMediaType,
+          media_url: newMediaUrl,
+          slides: newSlides,
+          show_in_all: newShowInAll
+        });
+        if (insErr) throw insErr;
+      } else {
+        const { error: updErr } = await client
+          .from('portfolio_items')
+          .update({
+            title: newTitle,
+            category: newCat,
+            media_type: newMediaType,
+            media_url: newMediaUrl,
+            slides: newSlides,
+            show_in_all: newShowInAll
+          })
+          .eq('id', editingItem.id);
+        if (updErr) throw updErr;
+      }
+
+      showToast(`Updated "${newTitle}"`);
+      editModal.classList.add('hidden');
+      await loadPortfolioItems();
+    } catch (err) {
+      setStatus(editStatus, `Save failed: ${err.message}`, true);
+    } finally {
+      saveEditBtn.disabled = false;
+    }
+  });
+
   const loadPortfolioItems = async () => {
     adminItemsGrid.innerHTML = '';
-    itemsStatus.textContent = 'Loading...';
-    const { data, error } = await client
-      .from('portfolio_items')
-      .select('*')
-      .order('created_at', { ascending: false });
+    itemsStatus.textContent = 'Loading all projects...';
+
+    const [{ data, error }, staticItems] = await Promise.all([
+      client.from('portfolio_items').select('*').order('created_at', { ascending: false }),
+      fetchBuiltInProjects()
+    ]);
 
     if (error) {
       setStatus(itemsStatus, `Database permission needed: ${error.message}`, true);
       return;
     }
 
-    statProjectsCount.textContent = data ? data.length : 0;
+    const dbRows = data || [];
+    const hiddenStaticIds = new Set(
+      dbRows.filter((r) => r.media_type === 'hidden_static').map((r) => r.media_url)
+    );
+    const dynamicItems = dbRows
+      .filter((r) => r.media_type !== 'hidden_static')
+      .map((r) => ({ ...r, isStatic: false }));
+    const visibleStatic = staticItems.filter((s) => !hiddenStaticIds.has(s.staticId));
 
-    // Add any custom categories from uploaded projects into the dropdown
-    if (data && data.length > 0) {
-      const addNewOpt = projectCategorySelect.querySelector('option[value="__new__"]');
-      data.forEach((item) => {
-        if (!projectCategorySelect.querySelector(`option[value="${item.category}"]`)) {
-          const opt = document.createElement('option');
-          opt.value = item.category;
-          opt.textContent = formatCategoryLabel(item.category);
-          projectCategorySelect.insertBefore(opt, addNewOpt);
-        }
-      });
-    }
+    allCombinedItems = [...dynamicItems, ...visibleStatic];
+    statProjectsCount.textContent = allCombinedItems.length;
 
-    if (!data || data.length === 0) {
-      itemsStatus.textContent = 'No dynamic projects uploaded yet. Use "Add New Project" above.';
-      itemsStatus.className = 'status-msg';
-      return;
-    }
-
-    itemsStatus.textContent = '';
-    data.forEach((item) => {
-      const card = document.createElement('div');
-      card.className = 'item-card';
-      const mediaHtml =
-        item.media_type === 'video'
-          ? `<video src="${item.media_url}" muted playsinline></video>`
-          : `<img src="${item.media_url}" alt="${item.title}" />`;
-
-      card.innerHTML = `
-        <div class="item-thumb">${mediaHtml}</div>
-        <div class="item-body">
-          <span class="item-cat">${item.category} &bull; ${item.media_type}</span>
-          <div class="item-title">${item.title}</div>
-          <div class="item-actions">
-            <button type="button" class="btn btn-danger btn-delete" data-id="${item.id}">
-              <i class="fa-solid fa-trash"></i> Delete
-            </button>
-          </div>
-        </div>
-      `;
-
-      card.querySelector('.btn-delete').addEventListener('click', async () => {
-        if (!confirm(`Delete "${item.title}"?`)) return;
-        const { error: delErr } = await client.from('portfolio_items').delete().eq('id', item.id);
-        if (delErr) {
-          showToast(`Delete failed: ${delErr.message}`, true);
-        } else {
-          showToast(`Deleted "${item.title}"`);
-          loadPortfolioItems();
-        }
-      });
-
-      adminItemsGrid.appendChild(card);
+    // Add any custom categories from uploaded projects into dropdowns
+    const addNewOpt = projectCategorySelect.querySelector('option[value="__new__"]');
+    allCombinedItems.forEach((item) => {
+      if (!projectCategorySelect.querySelector(`option[value="${item.category}"]`)) {
+        const opt = document.createElement('option');
+        opt.value = item.category;
+        opt.textContent = formatCategoryLabel(item.category);
+        projectCategorySelect.insertBefore(opt, addNewOpt);
+      }
+      if (!adminFilterCategory.querySelector(`option[value="${item.category}"]`)) {
+        const fOpt = document.createElement('option');
+        fOpt.value = item.category;
+        fOpt.textContent = formatCategoryLabel(item.category);
+        adminFilterCategory.appendChild(fOpt);
+      }
     });
+
+    renderAdminItems();
   };
 
   const showDashboard = async () => {

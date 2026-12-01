@@ -351,7 +351,65 @@
     .item-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
     .item-cat { font-size: 11px; text-transform: uppercase; color: var(--gold); letter-spacing: 0.7px; }
     .item-title { font-size: 14px; font-weight: 600; color: #fff; }
-    .item-actions { margin-top: 8px; display: flex; justify-content: flex-end; }
+    .item-actions { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+    .item-actions .btn { padding: 6px 10px; font-size: 11.5px; }
+    .item-badge {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      margin-left: 6px;
+    }
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .filter-bar select, .filter-bar input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: #fff;
+      padding: 8px 12px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 12.5px;
+      outline: none;
+    }
+    .filter-bar input { flex: 1; min-width: 180px; }
+
+    /* Edit / Preview Modal */
+    .admin-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .admin-modal-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-width: 520px;
+      width: 100%;
+      padding: 24px;
+      position: relative;
+    }
+    .admin-modal-close {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 22px;
+      cursor: pointer;
+    }
 
     /* Toast Notification */
     .toast {
@@ -529,8 +587,22 @@
 
         <section class="card">
           <div class="card-head">
-            <h3><i class="fa-solid fa-grip"></i> Your Uploaded Projects</h3>
+            <h3><i class="fa-solid fa-grip"></i> All Portfolio Projects (View, Edit / Replace, Delete)</h3>
             <button type="button" id="refreshItemsBtn" class="btn"><i class="fa-solid fa-rotate"></i> Refresh</button>
+          </div>
+          <div class="filter-bar">
+            <input type="text" id="adminSearchInput" placeholder="Search projects by title..." />
+            <select id="adminFilterCategory">
+              <option value="all">All Categories</option>
+              <option value="ads">Ads</option>
+              <option value="ecommerce">E-Commerce</option>
+              <option value="branding">Branding</option>
+              <option value="packaging">Packaging</option>
+              <option value="social-media">Social Media</option>
+              <option value="motion-graphics">Motion Graphics</option>
+              <option value="ai-visuals">AI Visuals</option>
+              <option value="emailer">Emailer</option>
+            </select>
           </div>
           <div class="items-grid" id="adminItemsGrid"></div>
           <p class="status-msg" id="itemsStatus"></p>
@@ -653,10 +725,54 @@
     </main>
   </div>
 
+  <!-- EDIT / REPLACE PROJECT MODAL -->
+  <div class="admin-modal hidden" id="editModal">
+    <div class="admin-modal-card">
+      <button type="button" class="admin-modal-close" id="closeEditModal">&times;</button>
+      <h3 style="margin-bottom:14px;">Edit / Replace Project</h3>
+      <form id="editProjectForm">
+        <div class="form-group">
+          <label for="editTitle">Project Title</label>
+          <input type="text" id="editTitle" required />
+        </div>
+        <div class="form-group">
+          <label for="editCategory">Category</label>
+          <select id="editCategory" required>
+            <option value="ads">Ads</option>
+            <option value="ecommerce">E-Commerce</option>
+            <option value="branding">Branding</option>
+            <option value="packaging">Packaging</option>
+            <option value="social-media">Social Media</option>
+            <option value="motion-graphics">Motion Graphics</option>
+            <option value="ai-visuals">AI Visuals</option>
+            <option value="emailer">Emailer</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Replace Image / Video (Optional — leave empty to keep current media)</label>
+          <div class="upload-box">
+            <input type="file" id="editFiles" accept="image/*,video/mp4" multiple />
+            <i class="fa-solid fa-file-arrow-up"></i>
+            <strong id="editFilesLabel">Click to choose new image(s) or video</strong>
+            <span>Optional replacement</span>
+          </div>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="editShowInAll" />
+          Show inside "All" tab
+        </label>
+        <button type="submit" class="btn btn-primary" id="saveEditBtn" style="width:100%;">
+          <i class="fa-solid fa-floppy-disk"></i> Save Changes
+        </button>
+        <p class="status-msg" id="editStatus"></p>
+      </form>
+    </div>
+  </div>
+
   <div class="toast" id="toast"><i class="fa-solid fa-circle-check" style="color:var(--gold);"></i><span id="toastText"></span></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/supabase-config.js"></script>
-  <script src="assets/js/admin.js?v=6"></script>
+  <script src="assets/js/admin.js?v=7"></script>
 </body>
 </html>

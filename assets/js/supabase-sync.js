@@ -66,6 +66,20 @@
       const grid = document.getElementById('portfolioGrid');
       if (!grid) return;
 
+      // 2a. Remove any built-in static projects that the admin chose to hide/delete/replace
+      const hiddenIds = new Set(
+        items.filter((i) => i.media_type === 'hidden_static').map((i) => i.media_url)
+      );
+      if (hiddenIds.size > 0) {
+        grid.querySelectorAll('.portfolio-item').forEach((el) => {
+          const btn = el.querySelector('.preview-trigger');
+          const staticId = btn ? btn.getAttribute('data-title') || '' : '';
+          if (hiddenIds.has(staticId)) {
+            el.remove();
+          }
+        });
+      }
+
       const categoryLabelMap = {
         ads: 'Ads',
         ecommerce: 'E-Commerce',
@@ -79,7 +93,9 @@
 
       const frag = document.createDocumentFragment();
 
-      items.forEach((item) => {
+      items
+        .filter((item) => item.media_type !== 'hidden_static')
+        .forEach((item) => {
         const wrapper = document.createElement('div');
         wrapper.className = 'portfolio-item';
         wrapper.setAttribute('data-category', item.category);
